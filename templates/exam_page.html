@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taking Exam - {{ exam.title }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .text-answer-input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .text-answer-input:focus {
+            border-color: #4CAF50;
+            outline: none;
+        }
+
+        .question-type-label {
+            display: inline-block;
+            padding: 3px 8px;
+            background: #2196F3;
+            color: white;
+            border-radius: 3px;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+
+<body class="student-theme">
+    <nav class="navbar navbar-student">
+        <div class="nav-container">
+            <h1>{{ exam.title }}</h1>
+            <div class="timer-container">
+                <span id="timer-display">00:00</span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="exam-container">
+            <form id="exam-form">
+                {% for question in questions %}
+                <div class="question-card" data-question-id="{{ question._id }}">
+                    <div class="question-header">
+                        <h3>Question {{ loop.index }}
+                            <span class="question-type-label">{{
+                                question.question_type|default('mcq')|upper|replace('_', ' ') }}</span>
+                        </h3>
+                    </div>
+                    <p class="question-text">{{ question.question_text }}</p>
+
+                    {% set qtype = question.question_type|default('mcq') %}
+
+                    {% if qtype in ['mcq', 'true_false'] %}
+                    <!-- MCQ or True/False - Radio buttons -->
+                    <div class="options-list">
+                        {% for option, text in question.options.items() %}
+                        <label class="option-item">
+                            <input type="radio" name="question_{{ question._id }}" value="{{ option }}" required>
+                            <span><strong>{{ option }}:</strong> {{ text }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+
+                    {% elif qtype == 'short_answer' %}
+                    <!-- Short Answer - Textarea -->
+                    <div class="text-answer-section">
+                        <label for="answer_{{ question._id }}">Your Answer:</label>
+                        <textarea id="answer_{{ question._id }}" name="question_{{ question._id }}"
+                            class="text-answer-input" rows="4" placeholder="Type your answer here..."
+                            required></textarea>
+                    </div>
+
+                    {% elif qtype == 'fill_blank' %}
+                    <!-- Fill in the Blank - Text input -->
+                    <div class="text-answer-section">
+                        <label for="answer_{{ question._id }}">Fill in the blank:</label>
+                        <input type="text" id="answer_{{ question._id }}" name="question_{{ question._id }}"
+                            class="text-answer-input" placeholder="Type your answer here..." required>
+                    </div>
+
+                    {% else %}
+                    <!-- Fallback to MCQ if type is unknown -->
+                    <div class="options-list">
+                        {% for option, text in question.options.items() %}
+                        <label class="option-item">
+                            <input type="radio" name="question_{{ question._id }}" value="{{ option }}" required>
+                            <span><strong>{{ option }}:</strong> {{ text }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+
+                <div class="exam-actions">
+                    <button type="submit" class="btn btn-primary btn-large">Submit Exam</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const examDuration = {{ exam.duration }} * 60; // Convert to seconds
+        const examId = '{{ exam._id }}';
+    </script>
+    <script src="{{ url_for('static', filename='js/exam.js') }}"></script>
+</body>
+
+</html>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Online Examination Platform</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <h1>Admin Dashboard</h1>
+            <div class="nav-links">
+                <a href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('admin_results') }}">Results</a>
+                <a href="{{ url_for('logout') }}">Logout</a>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h3>Total Exams</h3>
+                <p class="stat-number">{{ total_exams }}</p>
+            </div>
+            <div class="stat-card">
+                <h3>Total Questions</h3>
+                <p class="stat-number">{{ total_questions }}</p>
+            </div>
+            <div class="stat-card">
+                <h3>Total Students</h3>
+                <p class="stat-number">{{ total_students }}</p>
+            </div>
+            <div class="stat-card">
+                <h3>Total Results</h3>
+                <p class="stat-number">{{ total_results }}</p>
+            </div>
+        </div>
+        
+        <div class="section-header">
+            <h2>Exams</h2>
+            <a href="{{ url_for('create_exam') }}" class="btn btn-primary">Create New Exam</a>
+        </div>
+        
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Duration (minutes)</th>
+                        <th>Total Marks</th>
+                        <th>Questions</th>
+                        <th>Created</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for exam in exams %}
+                    <tr>
+                        <td>{{ exam.title }}</td>
+                        <td>{{ exam.duration }}</td>
+                        <td>{{ exam.total_marks }}</td>
+                        <td>{{ exam.question_count }}</td>
+                        <td>{{ exam.created_at.strftime('%Y-%m-%d %H:%M') if exam.created_at else 'N/A' }}</td>
+                        <td>
+                            <a href="{{ url_for('manage_exam_questions', exam_id=exam._id) }}" class="btn btn-sm btn-primary">Manage Questions</a>
+                            <button onclick="deleteExam('{{ exam._id }}')" class="btn btn-sm btn-danger">Delete</button>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center">No exams created yet</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+</body>
+</html>
+

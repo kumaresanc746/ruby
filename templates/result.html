@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exam Result - {{ exam.title }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <h1>Exam Result</h1>
+            <div class="nav-links">
+                <a href="{{ url_for('student_dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('logout') }}">Logout</a>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="container">
+        <div class="result-summary">
+            <h2>{{ exam.title }}</h2>
+            <div class="result-stats">
+                <div class="result-stat">
+                    <h3>Score</h3>
+                    <p class="stat-number">{{ result.score }} / {{ result.total_marks }}</p>
+                </div>
+                <div class="result-stat">
+                    <h3>Percentage</h3>
+                    <p class="stat-number">{{ "%.2f"|format((result.score / result.total_marks * 100) if result.total_marks > 0 else 0) }}%</p>
+                </div>
+                <div class="result-stat">
+                    <h3>Status</h3>
+                    <p class="stat-number">
+                        <span class="badge badge-{{ 'success' if result.status == 'Pass' else 'danger' }} badge-large">
+                            {{ result.status }}
+                        </span>
+                    </p>
+                </div>
+            </div>
+            <p class="result-date">Submitted on: {{ result.submitted_at.strftime('%Y-%m-%d %H:%M:%S') if result.submitted_at else 'N/A' }}</p>
+        </div>
+        
+        <div class="section-header">
+            <h2>Question Review</h2>
+        </div>
+        
+        <div class="questions-review">
+            {% for question in questions %}
+            <div class="question-card {% if question.is_correct %}correct-question{% else %}incorrect-question{% endif %}">
+                <div class="question-header">
+                    <h3>Question {{ loop.index }}</h3>
+                    {% if question.is_correct %}
+                        <span class="badge badge-success">Correct</span>
+                    {% else %}
+                        <span class="badge badge-danger">Incorrect</span>
+                    {% endif %}
+                </div>
+                <p class="question-text">{{ question.question_text }}</p>
+                <div class="options-list">
+                    {% for option, text in question.options.items() %}
+                    <div class="option-item 
+                        {% if option == question.correct_option %}correct-answer{% endif %}
+                        {% if option == question.selected_option and option != question.correct_option %}wrong-answer{% endif %}
+                        {% if option == question.selected_option %}selected-answer{% endif %}">
+                        <strong>{{ option }}:</strong> {{ text }}
+                        {% if option == question.correct_option %}
+                            <span class="badge badge-success">Correct Answer</span>
+                        {% endif %}
+                        {% if option == question.selected_option and option != question.correct_option %}
+                            <span class="badge badge-danger">Your Answer</span>
+                        {% endif %}
+                        {% if option == question.selected_option and option == question.correct_option %}
+                            <span class="badge badge-success">Your Answer</span>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <div class="result-actions">
+            <a href="{{ url_for('student_dashboard') }}" class="btn btn-primary">Back to Dashboard</a>
+            <a href="{{ url_for('my_results') }}" class="btn btn-secondary">View All Results</a>
+        </div>
+    </div>
+</body>
+</html>
+

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Start Exam - {{ exam.title }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <h1>{{ exam.title }}</h1>
+            <div class="nav-links">
+                <a href="{{ url_for('student_dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('logout') }}">Logout</a>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="container">
+        <div class="exam-info-card">
+            <h2>Exam Instructions</h2>
+            <ul class="instructions-list">
+                <li>Duration: <strong>{{ exam.duration }} minutes</strong></li>
+                <li>Total Marks: <strong>{{ exam.total_marks }}</strong></li>
+                <li>Number of Questions: <strong>{{ question_count }}</strong></li>
+                <li>You can attempt this exam <strong>only once</strong></li>
+                <li>The exam will auto-submit when time expires</li>
+                <li>Make sure you have a stable internet connection</li>
+            </ul>
+            
+            <form method="POST" action="{{ url_for('start_exam', exam_id=exam._id) }}">
+                <button type="submit" class="btn btn-primary btn-large">Start Exam</button>
+            </form>
+        </div>
+    </div>
+</body>
+</html>
+

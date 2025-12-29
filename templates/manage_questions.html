@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Questions - {{ exam.title }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .pdf-history {
+            margin: 20px 0;
+        }
+
+        .pdf-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        .pdf-table th,
+        .pdf-table td {
+            padding: 10px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+
+        .pdf-table th {
+            background-color: #4CAF50;
+            color: white;
+        }
+
+        .status-success {
+            color: green;
+            font-weight: bold;
+        }
+
+        .status-failed {
+            color: red;
+            font-weight: bold;
+        }
+
+        .status-pending {
+            color: orange;
+            font-weight: bold;
+        }
+
+        .question-type-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 3px;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+
+        .type-mcq {
+            background-color: #2196F3;
+            color: white;
+        }
+
+        .type-true_false {
+            background-color: #FF9800;
+            color: white;
+        }
+
+        .type-short_answer {
+            background-color: #9C27B0;
+            color: white;
+        }
+
+        .type-fill_blank {
+            background-color: #009688;
+            color: white;
+        }
+
+        #mcq-options,
+        #tf-options,
+        #text-answer {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <h1>Manage Questions - {{ exam.title }}</h1>
+            <div class="nav-links">
+                <a href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('logout') }}">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        <!-- PDF Upload History -->
+        {% if pdf_uploads %}
+        <div class="pdf-history">
+            <div class="section-header">
+                <h2>📄 PDF Upload History</h2>
+            </div>
+            <table class="pdf-table">
+                <thead>
+                    <tr>
+                        <th>Filename</th>
+                        <th>Uploaded At</th>
+                        <th>Status</th>
+                        <th>Questions Extracted</th>
+                        <th>File Size</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for pdf in pdf_uploads %}
+                    <tr>
+                        <td>{{ pdf.original_filename }}</td>
+                        <td>{{ pdf.uploaded_at.strftime('%Y-%m-%d %H:%M') if pdf.uploaded_at else 'N/A' }}</td>
+                        <td class="status-{{ pdf.extraction_status }}">{{ pdf.extraction_status|upper }}</td>
+                        <td>{{ pdf.questions_extracted }}</td>
+                        <td>{{ (pdf.file_size / 1024)|round(2) }} KB</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        <div class="section-header">
+            <h2>Upload Questions from File</h2>
+        </div>
+
+        <div class="form-container">
+            <form method="POST" enctype="multipart/form-data"
+                action="{{ url_for('manage_exam_questions', exam_id=exam._id) }}">
+                <div class="form-group">
+                    <label for="file">Upload PDF/DOC/TXT File</label>
+                    <input type="file" id="file" name="file" accept=".pdf,.doc,.docx,.txt" required>
+                    <small>Supported formats: PDF, DOC, DOCX, TXT. Supports MCQ, True/False, Short Answer,
+                        Fill-in-blank</small>
+                </div>
+                <button type="submit" class="btn btn-primary">Upload and Extract Questions</button>
+            </form>
+        </div>
+
+        <div class="section-header">
+            <h2>Add Question Manually</h2>
+        </div>
+
+        <div class="form-container">
+            <form method="POST" action="{{ url_for('manage_exam_questions', exam_id=exam._id) }}">
+                <input type="hidden" name="action" value="add_question">
+
+                <div class="form-group">
+                    <label for="question_type">Question Type *</label>
+                    <select id="question_type" name="question_type" onchange="toggleQuestionFields()" required>
+                        <option value="mcq">Multiple Choice (MCQ)</option>
+                        <option value="true_false">True/False</option>
+                        <option value="short_answer">Short Answer</option>
+                        <option value="fill_blank">Fill in the Blank</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="question_text">Question Text *</label>
+                    <textarea id="question_text" name="question_text" rows="3" required></textarea>
+                </div>
+
+                <!-- MCQ Options -->
+                <div id="mcq-options">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="option_a">Option A *</label>
+                            <input type="text" id="option_a" name="option_a">
+                        </div>
+                        <div class="form-group">
+                            <label for="option_b">Option B *</label>
+                            <input type="text" id="option_b" name="option_b">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="option_c">Option C *</label>
+                            <input type="text" id="option_c" name="option_c">
+                        </div>
+                        <div class="form-group">
+                            <label for="option_d">Option D *</label>
+                            <input type="text" id="option_d" name="option_d">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="correct_option">Correct Option *</label>
+                        <select id="correct_option" name="correct_option">
+                            <option value="A">A</option>
+                            <option value="B">B</option>
+                            <option value="C">C</option>
+                            <option value="D">D</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- True/False Options -->
+                <div id="tf-options">
+                    <div class="form-group">
+                        <label for="tf_correct_option">Correct Answer *</label>
+                        <select id="tf_correct_option" name="correct_option">
+                            <option value="A">True</option>
+                            <option value="B">False</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Text Answer (Short Answer / Fill Blank) -->
+                <div id="text-answer">
+                    <div class="form-group">
+                        <label for="correct_answer">Correct Answer *</label>
+                        <input type="text" id="correct_answer" name="correct_answer"
+                            placeholder="Enter the correct answer">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Add Question</button>
+            </form>
+        </div>
+
+        <div class="section-header">
+            <h2>Existing Questions ({{ questions|length }})</h2>
+        </div>
+
+        <div class="questions-list">
+            {% for question in questions %}
+            <div class="question-card">
+                <div class="question-header">
+                    <h3>Question {{ loop.index }}
+                        <span class="question-type-badge type-{{ question.question_type|default('mcq') }}">
+                            {{ question.question_type|default('mcq')|upper|replace('_', ' ') }}
+                        </span>
+                    </h3>
+                    <button onclick="deleteQuestion('{{ question._id }}')" class="btn btn-sm btn-danger">Delete</button>
+                </div>
+                <p class="question-text">{{ question.question_text }}</p>
+
+                {% if question.question_type in ['mcq', 'true_false'] or not question.question_type %}
+                <div class="options-list">
+                    {% for option, text in question.options.items() %}
+                    <div class="option-item {% if option == question.correct_option %}correct{% endif %}">
+                        <strong>{{ option }}:</strong> {{ text }}
+                        {% if option == question.correct_option %}
+                        <span class="correct-badge">✓ Correct</span>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% elif question.question_type in ['short_answer', 'fill_blank'] %}
+                <div class="correct-answer-display">
+                    <strong>Correct Answer:</strong> <span class="correct-badge">{{ question.correct_answer }}</span>
+                </div>
+                {% endif %}
+
+                {% if question.source_pdf %}
+                <small style="color: #666; display: block; margin-top: 10px;">
+                    📄 Extracted from PDF
+                </small>
+                {% endif %}
+            </div>
+            {% else %}
+            <p class="text-center">No questions added yet. Upload a file or add manually.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <script>
+        function toggleQuestionFields() {
+            const questionType = document.getElementById('question_type').value;
+            const mcqOptions = document.getElementById('mcq-options');
+            const tfOptions = document.getElementById('tf-options');
+            const textAnswer = document.getElementById('text-answer');
+
+            // Hide all
+            mcqOptions.style.display = 'none';
+            tfOptions.style.display = 'none';
+            textAnswer.style.display = 'none';
+
+            // Show relevant fields
+            if (questionType === 'mcq') {
+                mcqOptions.style.display = 'block';
+                // Make MCQ fields required
+                document.getElementById('option_a').required = true;
+                document.getElementById('option_b').required = true;
+                document.getElementById('option_c').required = true;
+                document.getElementById('option_d').required = true;
+                document.getElementById('correct_answer').required = false;
+            } else if (questionType === 'true_false') {
+                tfOptions.style.display = 'block';
+                document.getElementById('option_a').required = false;
+                document.getElementById('option_b').required = false;
+                document.getElementById('option_c').required = false;
+                document.getElementById('option_d').required = false;
+                document.getElementById('correct_answer').required = false;
+            } else {
+                textAnswer.style.display = 'block';
+                document.getElementById('option_a').required = false;
+                document.getElementById('option_b').required = false;
+                document.getElementById('option_c').required = false;
+                document.getElementById('option_d').required = false;
+                document.getElementById('correct_answer').required = true;
+            }
+        }
+
+        // Initialize on page load
+        toggleQuestionFields();
+    </script>
+    <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+</body>
+
+</html>
